@@ -1,14 +1,15 @@
 import os
 import pandas as pd
 from typing import List, Tuple
-from utils import validate_file_path, read_data_from_file
+from utils import validate_file_path, read_data_from_file, get_graph_data_directory
 
 def file_browser_input() -> str:
     """Простой файловый браузер для Linux"""
     print("\n=== Выбор файла ===")
     print("Доступные файлы в текущей директории:")
     
-    current_dir = os.getcwd()
+    graph_dir = get_graph_data_directory()
+    current_dir = graph_dir
     files = [f for f in os.listdir(current_dir) if os.path.isfile(f)]
     
     for i, file in enumerate(files, 1):

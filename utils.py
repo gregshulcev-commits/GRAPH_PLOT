@@ -2,6 +2,19 @@ import os
 import pandas as pd
 from typing import List, Tuple
 
+def get_graph_data_directory() -> str:
+    """Возвращает путь к папке Graph в директории программы"""
+    # Получаем директорию, где находится текущий скрипт
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    graph_dir = os.path.join(script_dir, "Graph")
+
+    # Создаем папку, если она не существует
+    if not os.path.exists(graph_dir):
+        os.makedirs(graph_dir)
+        print(f"Создана папка для данных: {graph_dir}. Работа с файлами только в этой папке.")
+    
+    return graph_dir
+
 def validate_file_path(file_path: str) -> bool:
     """Проверяет существование файла"""
     return os.path.isfile(file_path)
