@@ -34,7 +34,7 @@ def select_columns(file_path: str) -> Tuple[int, int, List[str]]:
 
         for i, column in enumerate(columns):
             col_num = i + 2
-            header_line1 += f"{col_num:^{col_widths[i]}} |"
+            header_line1 += f" {col_num:^{col_widths[i]}} |"
             header_line2 += f" {str(column):^{col_widths[i]}} |"
         print(header_line1)
         print(header_line2)
@@ -50,7 +50,7 @@ def select_columns(file_path: str) -> Tuple[int, int, List[str]]:
                 if i < len(col_widths):
                     cell_str = str(cell) if cell is not None else "NaN"
                     if len(cell_str) > col_widths[i] - 2:
-                        cell_str = cell_str[:col_widths[i] - 5] + "..."
+                        cell_str = cell_str[:col_widths[i] - 2] + ""
                     row_str += f" {cell_str:<{col_widths[i]}} |"
             print(row_str)
 

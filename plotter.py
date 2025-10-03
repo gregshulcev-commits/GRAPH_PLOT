@@ -12,8 +12,8 @@ FONT_WEIGHT_TITLE = 'bold'
 FONT_WEIGHT_AXES = 'bold'
 
 # Размеры figure
-FIGURE_WIDTH = 14
-FIGURE_HEIGHT = 9
+FIGURE_WIDTH = 11.69
+FIGURE_HEIGHT = 8.27
 
 def set_plot_style():
     """Устанавливает стиль графика с увеличенными шрифтами"""
@@ -41,16 +41,18 @@ def plot_graph(x_data: List[float], y_data: List[float],
         set_plot_style()
         
         # Создаем figure с увеличенным размером
-        plt.figure(figsize=(FIGURE_WIDTH, FIGURE_HEIGHT))
+        fig = plt.figure(figsize=(FIGURE_WIDTH, FIGURE_HEIGHT))
+
+        ax = fig.add_subplot(111)
         
         # Построение графика
-        line = plt.plot(x_data, y_data, 'bo-', linewidth=3, markersize=12, 
-                       alpha=0.8, label=f'Точек: {len(x_data)}')[0]
+        line = ax.plot(x_data, y_data, 'bo-', linewidth=3, markersize=12, 
+                       alpha=0.8)[0]
         
         # Подписи точек (только если точек не слишком много)
-        if len(x_data) <= 15:
+        '''if len(x_data) <= 15:
             for i, (x, y) in enumerate(zip(x_data, y_data)):
-                plt.annotate(f'({x:.2f}, {y:.2f})', (x, y), 
+                ax.annotate(f'({x:.2f}, {y:.2f})', (x, y), 
                            textcoords="offset points", 
                            xytext=(0, 15), 
                            ha='center', 
@@ -58,22 +60,23 @@ def plot_graph(x_data: List[float], y_data: List[float],
                            alpha=0.9,
                            bbox=dict(boxstyle="round,pad=0.3", 
                                    facecolor="white", 
-                                   alpha=0.7))
+                                   alpha=0.7))'''
         
         # Настройки осей с увеличенными шрифтами
-        plt.xlabel(x_label, fontsize=FONT_SIZE_AXES, 
-                  fontweight=FONT_WEIGHT_AXES, labelpad=15)
-        plt.ylabel(y_label, fontsize=FONT_SIZE_AXES, 
-                  fontweight=FONT_WEIGHT_AXES, labelpad=15)
-        plt.title(title, fontsize=FONT_SIZE_TITLE, 
-                 fontweight=FONT_WEIGHT_TITLE, pad=20)
+        ax.set_xlabel(x_label, fontsize=FONT_SIZE_AXES, 
+                  fontweight=FONT_WEIGHT_AXES, labelpad=10)
+        ax.set_ylabel(y_label, fontsize=FONT_SIZE_AXES, 
+                  fontweight=FONT_WEIGHT_AXES, labelpad=5)
+        ax.set_title(title, fontsize=FONT_SIZE_TITLE, 
+                 fontweight=FONT_WEIGHT_TITLE, pad=15)
         
         # Сетка и легенда
-        plt.grid(True, alpha=0.3, linestyle='--', linewidth=1)
-        plt.legend(loc='best', framealpha=0.9)
+        ax.grid(True, alpha=0.3, linestyle='--', linewidth=1)
+        ax.legend(loc='best', framealpha=0.9)
         
-        # Увеличиваем отступы вокруг графика
-        plt.tight_layout(pad=3.0)
+        # Минимизируем отступы вокруг графика
+        plt.tight_layout(pad=0.1)
+
         
         print("График построен успешно! Закройте окно для продолжения.")
         plt.show()
