@@ -4,6 +4,32 @@ from data_input import manual_data_input
 from file_input import file_data_input
 from plotter import plot_graph, get_graph_labels
 
+def confirm_or_edit_label(current_label: str, label_type: str) -> str:
+    """Подтверждение или изменение названия оси"""
+    print(f"\n Текущее название {label_type}: '{current_label}")
+
+    while True:
+        try:
+            new_label = input(f"Введите новое название {label_type} (Enter - оставить '{current_label}'): ").strip()
+
+            # Если нажали Enter или пробел - оставляем текущее название
+            if new_label == "":
+                    print(f"Оставлено название: '{current_label}'")
+                    return current_label
+            # Если ввели только пробелы - оставляем текущее название
+
+            if new_label.isspace():
+                    print(f"Оставлено название: '{current_label}'")
+                    return current_label
+
+            # Если ввели новое название
+            if new_label:
+                    print(f"Новое название {label_type}: 'new_label'")
+                    return new_label
+        except (EOFError, KeyboardInterrupt):
+            print(f"Оставлено название: '{current_label}'")
+            return current_label
+
 def show_menu() -> int:
     """Отображение главного меню"""
     print("\n" + "="*50)
@@ -35,9 +61,11 @@ def main():
         if choice == 1:
             # Ручной ввод
             x_data, y_data = manual_data_input()
+            x_label = "X"
+            y_label = "Y"
         elif choice == 2:
             # Импорт из файла
-            x_data, y_data = file_data_input()
+            x_data, y_data, x_label, y_label = file_data_input()
         elif choice == 3:
             print("До свидания!")
             sys.exit(0)
@@ -47,7 +75,9 @@ def main():
             print(f"\nГотово к построению: {len(x_data)} точек")
             
             # Получение меток и построение графика
-            x_label, y_label, title = get_graph_labels()
+            x_label = confirm_or_edit_label(x_label, "оси Х")
+            y_label = confirm_or_edit_label(y_label, "оси Y")
+            title = get_graph_labels()
             plot_graph(x_data, y_data, x_label, y_label, title)
         else:
             print("Нет данных для построения графика")

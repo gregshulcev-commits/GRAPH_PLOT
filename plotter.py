@@ -84,14 +84,16 @@ def plot_graph(x_data: List[float], y_data: List[float],
 def get_graph_labels() -> tuple:
     """Получение меток для графика от пользователя"""
     try:
-        x_label = input("Введите название оси X: ").strip() or "X"
-        y_label = input("Введите название оси Y: ").strip() or "Y"
+        # x_label = input("Введите название оси X: ").strip() or "X"
+        # y_label = input("Введите название оси Y: ").strip() or "Y"
         title = input("Введите заголовок графика: ").strip() or "График по точкам"
         
-        return x_label, y_label, title
+        # return x_label, y_label, title
+        return title if title else "График по точкам"
         
     except (EOFError, KeyboardInterrupt):
-        return "X", "Y", "График по точкам"
+        # return "X", "Y", "График по точкам"
+        return "График по точкам"
 
 # Дополнительная функция для быстрой настройки размеров
 def set_custom_font_sizes(base_size=FONT_SIZE_BASE):
