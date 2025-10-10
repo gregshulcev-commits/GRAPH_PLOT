@@ -6,7 +6,7 @@ from plotter import plot_graph, get_graph_labels
 
 def confirm_or_edit_label(current_label: str, label_type: str) -> str:
     """Подтверждение или изменение названия оси"""
-    print(f"\n Текущее название {label_type}: '{current_label}")
+    print(f"\n Текущее название {label_type}: '{current_label}'")
 
     while True:
         try:
@@ -60,12 +60,12 @@ def main():
         
         if choice == 1:
             # Ручной ввод
-            x_data, y_data = manual_data_input()
+            x_data, y_data, x_errors, y_errors = manual_data_input()
             x_label = "X"
             y_label = "Y"
         elif choice == 2:
             # Импорт из файла
-            x_data, y_data, x_label, y_label = file_data_input()
+            x_data, y_data, x_errors, y_errors, x_label, y_label = file_data_input()
         elif choice == 3:
             print("До свидания!")
             sys.exit(0)
@@ -78,7 +78,7 @@ def main():
             x_label = confirm_or_edit_label(x_label, "оси Х")
             y_label = confirm_or_edit_label(y_label, "оси Y")
             title = get_graph_labels()
-            plot_graph(x_data, y_data, x_label, y_label, title)
+            plot_graph(x_data, y_data, x_errors, y_errors, x_label, y_label, title)
         else:
             print("Нет данных для построения графика")
 

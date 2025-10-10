@@ -1,4 +1,5 @@
 from typing import List, Tuple
+from plotter import get_errors_from_user
 
 def manual_data_input() -> Tuple[List[float], List[float]]:
     """Ручной ввод данных с клавиатуры"""
@@ -34,5 +35,18 @@ def manual_data_input() -> Tuple[List[float], List[float]]:
         except EOFError:
             print("\nЗавершение ввода...")
             break
+
+    # Запрашиваем погрешности
+    x_errors = []
+    y_errors = []
     
-    return x_coords, y_coords
+    if x_coords:  # Если есть данные
+        use_errors = input("\nДобавить погрешности измерений? (y/n): ").strip().lower()
+        if use_errors in ['y', 'н', 'да', 'д']:
+            x_errors, y_errors = get_errors_from_user(len(x_coords))
+        else:
+            # Нулевые погрешности
+            x_errors = [0.0] * len(x_coords)
+            y_errors = [0.0] * len(x_coords)
+    
+    return x_coords, y_coords, x_errors, y_errors

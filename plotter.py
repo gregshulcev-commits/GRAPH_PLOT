@@ -1,5 +1,5 @@
 import matplotlib.pyplot as plt
-from typing import List
+from typing import List, Tuple, Optional
 
 # Константы для размеров шрифтов (можно легко менять в одном месте)
 FONT_SIZE_BASE = 16
@@ -27,7 +27,57 @@ def set_plot_style():
         'figure.titlesize': FONT_SIZE_TITLE + 2
     })
 
-def plot_graph(x_data: List[float], y_data: List[float], 
+def get_errors_from_user(num_points: int) -> Tuple[List[float], List[float]]:
+    """Запрос погрешностей"""
+    print(f"\n=== Ввод погрешностей для {num_points} точек ===")
+    print("Формат: dx dy (погрешности по X и Y через пробел)")
+    print("Enter - нулевые погрешности для всех точек")
+    print("0 0 - нулевые погрешности для конкретной точки")
+    print("-" * 50)
+
+    x_errors = []
+    y_errors = []
+
+    for i in range (num_points):
+        while True:
+            try:
+                error_input = input(f"Погрешности для точки {i+1}: ").strip()
+                
+                # Если нажали Enter - нулевые погрешности для всех оставшихся
+                if not error_input:
+                    x_errors.extend([0.0] * (num_points - i))
+                    y_errors.extend([0.0] * (num_points - i))
+                    print(f"Установлены нулевые погрешности для оставшихся {num_points - i} точек")
+                    return x_errors, y_errors
+                parts = error_input.split()
+
+                if len(parts) != 2:
+                    print("Ошибка: введите ровно два числа (dx, dy)!")
+                    continue
+
+                dx = float(parts[0])
+                dy = float(parts[1])
+
+                if dx < 0 or dy < 0:
+                    print("Ошибка: погрешности не могут быть отрицательными!")
+                    continue
+
+                x_errors.append(dx)
+                y_errors.append(dy)
+                break
+            except ValueError:
+                print("Ошибка: введите числа в правильном формате!")
+            except (EOFError, KeyboardInterrupt):
+                print("\nПрервано. Установлены нулевые погрешности.")
+                x_errors.extend([0.0] * (num_points - i))
+                y_errors.extend([0.0] * (num_points - i))
+                return x_errors, y_errors
+    return x_errors, y_errors
+
+
+def plot_graph(x_data: List[float], y_data: List[float],
+              x_errors: Optional[List[float]] = None,
+              y_errors: Optional[List[float]] = None,
               x_label: str = "X", y_label: str = "Y", 
               title: str = "График по точкам") -> None:
     """Построение графика с увеличенными шрифтами"""
@@ -36,6 +86,9 @@ def plot_graph(x_data: List[float], y_data: List[float],
         print("Нет данных для построения графика!")
         return
     
+    # Проверяем, есть ли погрешности для отображения
+    has_errors = (x_errors is not None and any(err != 0 for err in x_errors)) or \
+                 (y_errors is not None and any(err != 0 for err in y_errors))
     try:
         # Устанавливаем стиль с увеличенными шрифтами
         set_plot_style()
@@ -44,15 +97,29 @@ def plot_graph(x_data: List[float], y_data: List[float],
         fig = plt.figure(figsize=(FIGURE_WIDTH, FIGURE_HEIGHT))
 
         ax = fig.add_subplot(111)
-        
-        # Построение графика
-        line = ax.plot(x_data, y_data, 'bo-', linewidth=3, markersize=12, 
-                       alpha=0.8)[0]
+
+        if has_errors:
+            #С погрешностями
+            ax.errorbar(x_data, y_data,
+                        xerr = x_errors,
+                        yerr=y_errors,
+                        fmt='bo-', linewidth = 2, markersize = 8, alpha = 0.8,
+                        capsize = 4, capthick = 1, elinewidth = 1,
+                        label = "")
+            print("Построен график с погрешностями измерений")
+        else:
+            # Без погрешностей 
+            # Построение графика
+            ax.plot(x_data, y_data, 'bo-', linewidth=3, markersize=12, 
+                       alpha=0.8)
         
         # Подписи точек (только если точек не слишком много)
         '''if len(x_data) <= 15:
             for i, (x, y) in enumerate(zip(x_data, y_data)):
                 ax.annotate(f'({x:.2f}, {y:.2f})', (x, y), 
+    # Проверяем, есть ли погрешности для отображения
+    has_errors = (x_errors is not None and any(err != 0 for err in x_errors)) or \
+                 (y_errors is not None and any(err != 0 for err in y_errors))
                            textcoords="offset points", 
                            xytext=(0, 15), 
                            ha='center', 

@@ -154,6 +154,13 @@ def read_data_from_file(file_path: str, x_column: int = 0, y_column: int = 1) ->
                     x_str = str(x_val).strip().replace(',', '.')
                     y_str = str(y_val).strip().replace(',', '.')
 
+                    if x_str.startswith('='):
+                        print("Столбец содержит формулу")
+                        continue
+                    if y_str.startswith('='):
+                        print("Столбец содержит формулу")
+                        continue
+
                     # Попробуем преобразовать в float
                     x_float = float(x_str)
                     y_float = float(y_str)

@@ -33,7 +33,7 @@ def select_columns(file_path: str) -> Tuple[int, int, List[str]]:
         header_line2 = "Строка |"
 
         for i, column in enumerate(columns):
-            col_num = i + 2
+            col_num = i + 1
             header_line1 += f" {col_num:^{col_widths[i]}} |"
             header_line2 += f" {str(column):^{col_widths[i]}} |"
         print(header_line1)
@@ -131,7 +131,7 @@ def file_browser_input() -> str:
     except (EOFError, KeyboardInterrupt):
         return ""
 
-def file_data_input() -> Tuple[List[float], List[float], str, str]:
+def file_data_input() -> Tuple[List[float], List[float], List[float], List[float], str, str]:
     """Ввод данных из файла с выбором столбцов"""
     print("\n=== Импорт данных из файла ===")
     print("Поддерживаемые форматы: CSV, Excel (.xlsx, .xls), TXT")
@@ -140,24 +140,57 @@ def file_data_input() -> Tuple[List[float], List[float], str, str]:
     
     if not file_path:
         print("Отмена импорта данных")
-        return [], [], "", ""
+        return [], [], [], [], "", ""
     
     try:
         # Выбираем столбцы
         x_column, y_column, all_columns = select_columns(file_path)
         if x_column == -1 or y_column == -1:
             print("Отмена выбора столбцов")
-            return [], [], "", ""
+            return [], [], [], [], "", ""
+
+        # Спрашиваем, нужно ли добавлять погрешности
+        use_errors = input("\nДобавить погрешности из файла? (y/n): ").strip().lower()
+        x_errors_column = -1
+        y_errors_column = -1
+        x_errors = []
+        y_errors = []
+
+        if use_errors in['y', 'н', 'д', 'да']:
+            print("\n=== Выбор столбцов для погрешностей ===")
+            x_errors_column, y_errors_column, _ = select_columns(file_path)
+
+            if x_errors_column != -1 and y_errors_column != -1:
+                # Читаем погрешности
+                x_errors_data, y_errors_data, _, _ = read_data_from_file(file_path, x_errors_column, y_errors_column)
+                x_errors = x_errors_data
+                y_errors = y_errors_data
+                print(f" Загружены погрешности : X из столбца {x_errors_column + 1}, Y из столбца {y_errors_column + 1}")
+            else:
+                print(" Столбцы для погрешностей не выбраны, продолжаем без погрешностей")
+        else:
+            print("Продолжаем без погрешностей")
 
         x_data, y_data, x_label, y_label = read_data_from_file(file_path, x_column, y_column)
+
+        # Проверяем совпадение количества точек данных и погрешностей
+        if x_errors and len(x_data) != len(x_errors):
+            print(f"⚠️  Количество погрешностей по X ({len(x_errors)}) не совпадает с количеством данных ({len(x_data)})")
+            x_errors = []
+        if y_errors and len(y_data) != len(y_errors):
+            print(f"⚠️  Количество погрешностей по Y ({len(y_errors)}) не совпадает с количеством данных ({len(y_data)})")
+            y_errors = []
+
         print(f"✅ Успешно загружено {len(x_data)} точек")
+        if x_errors or y_errors:
+            print(f" Погрешности : {'X' if x_errors else 'no'}, {'Y' if y_errors else 'no'}")
         print(f"📊 Файл: {os.path.basename(file_path)}")
         print(f"📍 Ось X: {x_label}")
         print(f"📍 Ось Y: {y_label}")
         
-        return x_data, y_data, x_label, y_label
+        return x_data, y_data, x_errors, y_errors, x_label, y_label
         
         
     except Exception as e:
         print(f"Ошибка при чтении файла: {e}")
-        return [], [], "", ""
+        return [], [], [], [], "", ""
