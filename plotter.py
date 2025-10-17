@@ -170,6 +170,10 @@ def plot_graph(x_data: List[float], y_data: List[float],
               title: str = "График по точкам") -> None:
     """Построение графика с увеличенными шрифтами"""
     
+    x_label = f"${x_label}$" if not x_label.startswith('$') or not x_label.endswith('$') else x_label
+    y_label = f"${y_label}$" if not y_label.startswith('$') or not y_label.endswith('$') else y_label
+    title = f"${title}$" if not title.startswith('$') or not title.endswith('$') else title
+
     if not x_data or not y_data:
         print("Нет данных для построения графика!")
         return
@@ -205,6 +209,11 @@ def plot_graph(x_data: List[float], y_data: List[float],
         legend_handles = []
         legend_labels = []
 
+        legend_handles_mi = []
+        legend_labels_mi = []
+        legend_handles_ma = []
+        legend_labels_ma = []
+
         if has_errors:
             #С погрешностями
             line = ax.errorbar(x_data, y_data,
@@ -213,6 +222,7 @@ def plot_graph(x_data: List[float], y_data: List[float],
                         fmt='bo-', linewidth = 2, markersize = 8, alpha = 0.8,
                         capsize = 4, capthick = 1, elinewidth = 1,
                         label = f"Данные ({len(x_data)} точек)")
+
             legend_handles.append(line)
             # legend_labels.append(f"Данные ({len(x_data)} точек)")
             print("Построен график с погрешностями измерений")
@@ -242,8 +252,15 @@ def plot_graph(x_data: List[float], y_data: List[float],
             min_scatter = ax.scatter(min_x, min_y, color='red', s=100, zorder=5, 
                                    marker='v', edgecolors='darkred', linewidth=2,
                                    label=f'Минимумы ({len(minima)})')
-            legend_handles.append(min_scatter)
-            legend_labels.append(format_extrema_coordinates(minima, "Min ", x_label, y_label))
+            legend_handles_mi.append(min_scatter)
+            legend_labels_mi.append("Минимумы")
+
+            # for i, (x, y) in enumerate(minima, 1):
+            # Создаем невидимый handle для текста координат
+            from matplotlib.patches import Rectangle
+            invisible_patch = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
+            legend_handles_mi.append(invisible_patch)
+            legend_labels_mi.append(format_extrema_coordinates(minima, "Min ", x_label, y_label))
             
             # Подписи для минимумов
             for i, (x, y) in enumerate(minima, 1):
@@ -260,8 +277,15 @@ def plot_graph(x_data: List[float], y_data: List[float],
             max_scatter = ax.scatter(max_x, max_y, color='green', s=100, zorder=5,
                                    marker='^', edgecolors='darkgreen', linewidth=2,
                                    label=f'Максимумы ({len(maxima)})')
-            legend_handles.append(max_scatter)
-            legend_labels.append(format_extrema_coordinates(maxima, "Max ", x_label, y_label))
+            legend_handles_ma.append(max_scatter)
+            legend_labels_mi.append("Максимумы")
+
+            # for i, (x, y) in enumerate(maxima, 1):
+            # Создаем невидимый handle для текста координат
+            from matplotlib.patches import Rectangle
+            invisible_patch = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
+            legend_handles_ma.append(invisible_patch)
+            legend_labels_ma.append(format_extrema_coordinates(maxima, "Max ", x_label, y_label))
             
             # Подписи для максимумов
             for i, (x, y) in enumerate(maxima, 1):
@@ -285,8 +309,25 @@ def plot_graph(x_data: List[float], y_data: List[float],
         
         # Сетка и легенда
         ax.grid(True, alpha=0.3, linestyle='--', linewidth=1)
-        ax.legend(legend_handles, legend_labels, loc='best', framealpha=0.9)
+
+        if legend_handles:
+            main_legend = ax.legend(legend_handles, legend_labels, loc='upper left', framealpha=0.9)
+            ax.add_artist(main_legend)
         
+        # Объединяем колонки
+        all_handles = legend_handles_mi + legend_handles_ma
+        all_labels = legend_labels_mi + legend_labels_ma
+    
+        # Создаем легенду с двумя колонками
+        if all_handles:
+            legend = ax.legend(all_handles, all_labels, 
+                         loc='best', framealpha=0.9,
+                         ncol=2,
+                         columnspacing=1.5,
+                         handlelength=0.8,
+                         handletextpad=0.5)
+        
+
         # Минимизируем отступы вокруг графика
         plt.tight_layout(pad=0.1)
 
