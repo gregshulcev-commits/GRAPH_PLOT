@@ -15,6 +15,94 @@ FONT_WEIGHT_AXES = 'bold'
 FIGURE_WIDTH = 11.69
 FIGURE_HEIGHT = 8.27
 
+def get_extrema_options() -> Tuple[bool, bool]:
+    """Запрос у пользователя, какие экстремумы отображать"""
+    print("\n=== НАСТРОЙКА ОТОБРАЖЕНИЯ ЭКСТРЕМУМОВ ===")
+    
+    while True:
+        try:
+            show_maxima = input("Отображать максимумы? (y/n): ").strip().lower()
+            if show_maxima in ['y', 'н', 'д', 'да']:
+                show_maxima = True
+                break
+            elif show_maxima in ['n', 'т', 'нет', 'н']:
+                show_maxima = False
+                break
+            else:
+                print("Пожалуйста, введите 'y' или 'n'")
+        except (EOFError, KeyboardInterrupt):
+            return True, True
+    
+    while True:
+        try:
+            show_minima = input("Отображать минимумы? (y/n): ").strip().lower()
+            if show_minima in ['y', 'н', 'д', 'да']:
+                show_minima = True
+                break
+            elif show_minima in ['n', 'т', 'нет', 'н']:
+                show_minima = False
+                break
+            else:
+                print("Пожалуйста, введите 'y' или 'n'")
+        except (EOFError, KeyboardInterrupt):
+            return True, True
+    
+    return show_maxima, show_minima
+
+def format_extrema_coordinates(extrema: List[Tuple[float, float]], extrema_type: str, x_label: str, y_label: str) -> str:
+    """Форматирует координаты экстремумов для легенды"""
+    if not extrema:
+        return f"{extrema_type}: не найдены"
+    
+    if len(extrema) <= 1000:
+        # Для 3 и менее экстремумов показываем все координаты
+        coords = []
+        for i, (x, y) in enumerate(extrema, 1):
+            coords.append(f"{extrema_type}{i}:")
+            coords.append(f" {x_label} = {x:.4f}")
+            coords.append(f" {y_label} = {y:.4f}")
+        return "\n".join(coords)
+    else:
+        # Для большего количества показываем только количество
+        return f"{extrema_type}: {len(extrema)} точек"
+
+def find_unique_extrema_simple(x_data: List[float], y_data: List[float], 
+                             noise_filter: int = 2) -> Tuple[List[Tuple[float, float]], List[Tuple[float, float]]]:
+    """
+    Простой и эффективный поиск экстремумов по изменению направления
+    noise_filter - игнорировать первые N точек после смены направления (фильтр шумов)
+    """
+    if len(y_data) < 5:
+        return [], []
+    
+    minima = []
+    maxima = []
+    
+    # Определяем начальное направление
+    direction = 1 if y_data[1] > y_data[0] else -1  # 1 - рост, -1 - падение
+    
+    for i in range(2, len(y_data) - noise_filter):
+        # Определяем текущее направление (по нескольким точкам для устойчивости)
+        current_dir = 0
+        if all(y_data[j] > y_data[j-1] for j in range(i, i + noise_filter)):
+            current_dir = 1
+        elif all(y_data[j] < y_data[j-1] for j in range(i, i + noise_filter)):
+            current_dir = -1
+        
+        if current_dir != 0 and current_dir != direction:
+            # Нашли смену направления - экстремум
+            extremum_idx = i - 1  # точка перед сменой направления
+            
+            if direction == 1:  # был рост -> началось падение = максимум
+                maxima.append((x_data[extremum_idx], y_data[extremum_idx]))
+            else:  # было падение -> начался рост = минимум
+                minima.append((x_data[extremum_idx], y_data[extremum_idx]))
+            
+            direction = current_dir  # обновляем направление
+    
+    print(f"Найдено минимумов: {len(minima)}, максимумов: {len(maxima)}")
+    return minima, maxima
+
 def set_plot_style():
     """Устанавливает стиль графика с увеличенными шрифтами"""
     plt.rcParams.update({
@@ -86,6 +174,8 @@ def plot_graph(x_data: List[float], y_data: List[float],
         print("Нет данных для построения графика!")
         return
     
+    show_maxima, show_minima = get_extrema_options()
+
     # Проверяем, есть ли погрешности для отображения
     has_errors = (x_errors is not None and any(err != 0 for err in x_errors)) or \
                  (y_errors is not None and any(err != 0 for err in y_errors))
@@ -97,38 +187,94 @@ def plot_graph(x_data: List[float], y_data: List[float],
         fig = plt.figure(figsize=(FIGURE_WIDTH, FIGURE_HEIGHT))
 
         ax = fig.add_subplot(111)
+        
+        minima, maxima = find_unique_extrema_simple(x_data, y_data, noise_filter=3)
+
+        print(f"Найдено минимумов: {len(minima)}, максимумов: {len(maxima)}")
+
+        # Выводим координаты экстремумов
+        if minima:
+            print("Минимумы:")
+            for i, (x, y) in enumerate(minima, 1):
+                print(f"  min{i}: x={x:.4f}, y={y:.4f}")
+        if maxima:
+            print("Максимумы:")
+            for i, (x, y) in enumerate(maxima, 1):
+                print(f"  max{i}: x={x:.4f}, y={y:.4f}") 
+
+        legend_handles = []
+        legend_labels = []
 
         if has_errors:
             #С погрешностями
-            ax.errorbar(x_data, y_data,
+            line = ax.errorbar(x_data, y_data,
                         xerr = x_errors,
                         yerr=y_errors,
                         fmt='bo-', linewidth = 2, markersize = 8, alpha = 0.8,
                         capsize = 4, capthick = 1, elinewidth = 1,
-                        label = "")
+                        label = f"Данные ({len(x_data)} точек)")
+            legend_handles.append(line)
+            # legend_labels.append(f"Данные ({len(x_data)} точек)")
             print("Построен график с погрешностями измерений")
         else:
             # Без погрешностей 
             # Построение графика
-            ax.plot(x_data, y_data, 'bo-', linewidth=3, markersize=12, 
-                       alpha=0.8)
+            # Адаптируем размер маркеров и толщину линии  в зависимости от количества точек
+            num_points = len(x_data)
+            if num_points <= 10:
+                marker_size = 8
+                line_width = 2
+            elif num_points <= 50:
+                marker_size = 6
+                line_width = 1.5
+            else:
+                marker_size = 4
+                line_width = 1
+            line, = ax.plot(x_data, y_data, 'bo-', linewidth=line_width, markersize=marker_size, 
+                       alpha=0.8, label=f"Данные ({len(x_data)} точек)")
         
-        # Подписи точек (только если точек не слишком много)
-        '''if len(x_data) <= 15:
-            for i, (x, y) in enumerate(zip(x_data, y_data)):
-                ax.annotate(f'({x:.2f}, {y:.2f})', (x, y), 
-    # Проверяем, есть ли погрешности для отображения
-    has_errors = (x_errors is not None and any(err != 0 for err in x_errors)) or \
-                 (y_errors is not None and any(err != 0 for err in y_errors))
-                           textcoords="offset points", 
-                           xytext=(0, 15), 
-                           ha='center', 
-                           fontsize=FONT_SIZE_ANNOTATIONS, 
-                           alpha=0.9,
-                           bbox=dict(boxstyle="round,pad=0.3", 
-                                   facecolor="white", 
-                                   alpha=0.7))'''
+        legend_handles.append(line)
+        # legend_labels.append(f"Данные ({len(x_data)} точек)")
+
+        # Отмечаем ВСЕ минимумы
+        if minima and show_minima:
+            min_x, min_y = zip(*minima)
+            min_scatter = ax.scatter(min_x, min_y, color='red', s=100, zorder=5, 
+                                   marker='v', edgecolors='darkred', linewidth=2,
+                                   label=f'Минимумы ({len(minima)})')
+            legend_handles.append(min_scatter)
+            legend_labels.append(format_extrema_coordinates(minima, "Min ", x_label, y_label))
+            
+            # Подписи для минимумов
+            for i, (x, y) in enumerate(minima, 1):
+                ax.annotate(f'min{i}', (x, y), xytext=(5, 10), 
+                          textcoords='offset points', fontsize=FONT_SIZE_ANNOTATIONS-2,
+                          bbox=dict(boxstyle='round,pad=0.2', facecolor='red', alpha=0.8),
+                          ha='center')        
+
+
         
+        # Отмечаем ВСЕ максимумы
+        if maxima and show_maxima:
+            max_x, max_y = zip(*maxima)
+            max_scatter = ax.scatter(max_x, max_y, color='green', s=100, zorder=5,
+                                   marker='^', edgecolors='darkgreen', linewidth=2,
+                                   label=f'Максимумы ({len(maxima)})')
+            legend_handles.append(max_scatter)
+            legend_labels.append(format_extrema_coordinates(maxima, "Max ", x_label, y_label))
+            
+            # Подписи для максимумов
+            for i, (x, y) in enumerate(maxima, 1):
+                ax.annotate(f'max{i}', (x, y), xytext=(5, -15), 
+                          textcoords='offset points', fontsize=FONT_SIZE_ANNOTATIONS-2,
+                          bbox=dict(boxstyle='round,pad=0.2', facecolor='green', alpha=0.8),
+                          ha='center')
+
+        # Настройка осей для пересечения в (0;0)
+        ax.spines['left'].set_position('zero')  # Перемещаем левую ось в нуль
+        ax.spines['bottom'].set_position('zero')  # Перемещаем нижнюю ось в нуль
+        ax.spines['right'].set_visible(False)  # Скрываем правую ось
+        ax.spines['top'].set_visible(False)  # Скрываем верхнюю ось 
         # Настройки осей с увеличенными шрифтами
         ax.set_xlabel(x_label, fontsize=FONT_SIZE_AXES, 
                   fontweight=FONT_WEIGHT_AXES, labelpad=10)
@@ -139,7 +285,7 @@ def plot_graph(x_data: List[float], y_data: List[float],
         
         # Сетка и легенда
         ax.grid(True, alpha=0.3, linestyle='--', linewidth=1)
-        ax.legend(loc='best', framealpha=0.9)
+        ax.legend(legend_handles, legend_labels, loc='best', framealpha=0.9)
         
         # Минимизируем отступы вокруг графика
         plt.tight_layout(pad=0.1)
@@ -150,6 +296,8 @@ def plot_graph(x_data: List[float], y_data: List[float],
         
     except Exception as e:
         print(f"Ошибка при построении графика: {e}")
+        import traceback
+        traceback.print_exc()
 
 def get_graph_labels() -> tuple:
     """Получение меток для графика от пользователя"""
