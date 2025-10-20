@@ -248,57 +248,78 @@ def plot_graph(x_data: List[float], y_data: List[float],
 
         # Отмечаем ВСЕ минимумы
         if minima and show_minima:
-            min_x, min_y = zip(*minima)
-            min_scatter = ax.scatter(min_x, min_y, color='red', s=100, zorder=5, 
-                                   marker='v', edgecolors='darkred', linewidth=2,
-                                   label=f'Минимумы ({len(minima)})')
-            legend_handles_mi.append(min_scatter)
-            legend_labels_mi.append("Минимумы")
+            if minima:
+                min_x, min_y = zip(*minima)
+                min_scatter = ax.scatter(min_x, min_y, color='red', s=100, zorder=5, 
+                                       marker='v', edgecolors='darkred', linewidth=2,
+                                       label=f'Минимумы ({len(minima)})')
+                legend_handles_mi.append(min_scatter)
+                legend_labels_mi.append("Минимумы")
 
             # for i, (x, y) in enumerate(minima, 1):
             # Создаем невидимый handle для текста координат
-            from matplotlib.patches import Rectangle
-            invisible_patch = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
-            legend_handles_mi.append(invisible_patch)
-            legend_labels_mi.append(format_extrema_coordinates(minima, "Min ", x_label, y_label))
+                from matplotlib.patches import Rectangle
+                invisible_patch = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
+                legend_handles_mi.append(invisible_patch)
+                legend_labels_mi.append(format_extrema_coordinates(minima, "Min ", x_label, y_label))
             
             # Подписи для минимумов
-            for i, (x, y) in enumerate(minima, 1):
-                ax.annotate(f'min{i}', (x, y), xytext=(5, 10), 
-                          textcoords='offset points', fontsize=FONT_SIZE_ANNOTATIONS-2,
-                          bbox=dict(boxstyle='round,pad=0.2', facecolor='red', alpha=0.8),
-                          ha='center')        
+                for i, (x, y) in enumerate(minima, 1):
+                    ax.annotate(f'min{i}', (x, y), xytext=(5, 10), 
+                              textcoords='offset points', fontsize=FONT_SIZE_ANNOTATIONS-2,
+                              bbox=dict(boxstyle='round,pad=0.2', facecolor='red', alpha=0.8),
+                              ha='center')        
 
 
         
         # Отмечаем ВСЕ максимумы
         if maxima and show_maxima:
-            max_x, max_y = zip(*maxima)
-            max_scatter = ax.scatter(max_x, max_y, color='green', s=100, zorder=5,
-                                   marker='^', edgecolors='darkgreen', linewidth=2,
-                                   label=f'Максимумы ({len(maxima)})')
-            legend_handles_ma.append(max_scatter)
-            legend_labels_mi.append("Максимумы")
+            if maxima:
+                max_x, max_y = zip(*maxima)
+                max_scatter = ax.scatter(max_x, max_y, color='green', s=100, zorder=5,
+                                       marker='^', edgecolors='darkgreen', linewidth=2,
+                                       label=f'Максимумы ({len(maxima)})')
+                legend_handles_ma.append(max_scatter)
+                legend_labels_mi.append("Максимумы")
 
             # for i, (x, y) in enumerate(maxima, 1):
             # Создаем невидимый handle для текста координат
-            from matplotlib.patches import Rectangle
-            invisible_patch = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
-            legend_handles_ma.append(invisible_patch)
-            legend_labels_ma.append(format_extrema_coordinates(maxima, "Max ", x_label, y_label))
+                from matplotlib.patches import Rectangle
+                invisible_patch = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
+                legend_handles_ma.append(invisible_patch)
+                legend_labels_ma.append(format_extrema_coordinates(maxima, "Max ", x_label, y_label))
             
             # Подписи для максимумов
-            for i, (x, y) in enumerate(maxima, 1):
-                ax.annotate(f'max{i}', (x, y), xytext=(5, -15), 
-                          textcoords='offset points', fontsize=FONT_SIZE_ANNOTATIONS-2,
-                          bbox=dict(boxstyle='round,pad=0.2', facecolor='green', alpha=0.8),
-                          ha='center')
+                for i, (x, y) in enumerate(maxima, 1):
+                    ax.annotate(f'max{i}', (x, y), xytext=(5, -15), 
+                              textcoords='offset points', fontsize=FONT_SIZE_ANNOTATIONS-2,
+                              bbox=dict(boxstyle='round,pad=0.2', facecolor='green', alpha=0.8),
+                              ha='center')
 
         # Настройка осей для пересечения в (0;0)
-        ax.spines['left'].set_position('zero')  # Перемещаем левую ось в нуль
-        ax.spines['bottom'].set_position('zero')  # Перемещаем нижнюю ось в нуль
+        ax.spines['bottom'].set_position('zero')  # Перемещаем левую ось в нуль
+        # ax.spines['bottom'].set_position('zero')  # Перемещаем нижнюю ось в нуль
         ax.spines['right'].set_visible(False)  # Скрываем правую ось
         ax.spines['top'].set_visible(False)  # Скрываем верхнюю ось 
+        
+        ax.xaxis.set_label_coords(-0.05, 0.5)
+
+        # Гарантируем, что 0 по оси X всегда в пределах видимости
+        x_min, x_max = ax.get_xlim()
+        y_min, y_max = ax.get_ylim()
+
+        # Если 0 не виден по оси X, расширяем диапазон чтобы включить его
+        if y_min > 0:
+            ax.set_ylim(0, x_max * 1.05)  # Добавляем немного места справа
+        elif y_max < 0:
+            ax.set_ylim(x_min * 1.05, 0)  # Добавляем немного места слева
+        else:
+            # 0 уже в диапазоне, оставляем как есть
+            pass
+            
+        # Автоматически подбираем масштаб для оси Y чтобы данные хорошо смотрелись
+        ax.set_xlim(x_min, x_max)
+
         # Настройки осей с увеличенными шрифтами
         ax.set_xlabel(x_label, fontsize=FONT_SIZE_AXES, 
                   fontweight=FONT_WEIGHT_AXES, labelpad=10)
@@ -330,7 +351,6 @@ def plot_graph(x_data: List[float], y_data: List[float],
 
         # Минимизируем отступы вокруг графика
         plt.tight_layout(pad=0.1)
-
         
         print("График построен успешно! Закройте окно для продолжения.")
         plt.show()
