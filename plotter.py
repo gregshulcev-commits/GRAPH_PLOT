@@ -1,5 +1,8 @@
 import matplotlib.pyplot as plt
 from typing import List, Tuple, Optional
+import numpy as np
+from scipy import stats
+
 
 # Константы для размеров шрифтов (можно легко менять в одном месте)
 FONT_SIZE_BASE = 16
@@ -14,6 +17,45 @@ FONT_WEIGHT_AXES = 'bold'
 # Размеры figure
 FIGURE_WIDTH = 11.69
 FIGURE_HEIGHT = 8.27
+
+def linear_regression(x_data: List[float], y_data: List[float]) -> Tuple[float, float, float]:
+    """Вычисляет коэффициенты линейной регрессии y = kx + b и R²"""
+    if len(x_data) < 2:
+        return 0, 0, 0
+    
+    x = np.array(x_data)
+    y = np.array(y_data)
+    
+    # Вычисляем коэффициенты прямой y = kx + b
+    slope, intercept, r_value, p_value, std_err = stats.linregress(x, y)
+    r_squared = r_value ** 2
+    
+    return slope, intercept, r_squared
+
+def add_regression_line(ax, x_data: List[float], y_data: List[float], 
+                       color: str = 'red', label: str = "Линейная аппроксимация", 
+                       linewidth: int = 2):
+    """Добавляет линию линейной регрессии на график"""
+    if len(x_data) < 2:
+        print("Недостаточно точек для построения аппроксимации")
+        return None
+    
+    k, b, r_squared = linear_regression(x_data, y_data)
+    
+    # Создаем точки для линии регрессии
+    x_min, x_max = min(x_data), max(x_data)
+    x_line = np.linspace(x_min, x_max, 100)
+    y_line = k * x_line + b
+    
+    # Рисуем линию
+    ax.plot(x_line, y_line, color=color, linewidth=linewidth, label=label, linestyle='--', alpha=0.8)
+    
+    # Выводим уравнение и R²
+    equation = f"y = {k:.4f}x + {b:.4f}"
+    print(f"Уравнение аппроксимирующей прямой: {equation}")
+    print(f"Коэффициент детерминации R² = {r_squared:.4f}")
+    
+    return equation, r_squared
 
 def get_extrema_options() -> Tuple[bool, bool]:
     """Запрос у пользователя, какие экстремумы отображать"""
@@ -172,13 +214,20 @@ def plot_graph(x_data: List[float], y_data: List[float],
     
     x_label = f"${x_label}$" if not x_label.startswith('$') or not x_label.endswith('$') else x_label
     y_label = f"${y_label}$" if not y_label.startswith('$') or not y_label.endswith('$') else y_label
-    title = f"${title}$" if not title.startswith('$') or not title.endswith('$') else title
+    title = f"{title}" if not title.startswith('') or not title.endswith('') else title
 
     if not x_data or not y_data:
         print("Нет данных для построения графика!")
         return
     
     show_maxima, show_minima = get_extrema_options()
+
+    # Спрашиваем пользователя, нужно ли строить аппроксимацию
+    try:
+        show_regression = input("\nПостроить аппроксимирующую прямую? (y/n): ").strip().lower()
+        show_regression = show_regression in ['y', 'н', 'д', 'да']
+    except:
+        show_regression = False
 
     # Проверяем, есть ли погрешности для отображения
     has_errors = (x_errors is not None and any(err != 0 for err in x_errors)) or \
@@ -215,13 +264,23 @@ def plot_graph(x_data: List[float], y_data: List[float],
         legend_labels_ma = []
 
         if has_errors:
-            #С погрешностями
-            line = ax.errorbar(x_data, y_data,
-                        xerr = x_errors,
-                        yerr=y_errors,
-                        fmt='bo-', linewidth = 2, markersize = 8, alpha = 0.8,
-                        capsize = 4, capthick = 1, elinewidth = 1,
-                        label = f"Данные ({len(x_data)} точек)")
+            # С погрешностями
+            if show_regression:
+                # Только точки без соединяющей линии
+                line = ax.errorbar(x_data, y_data,
+                            xerr = x_errors,
+                            yerr=y_errors,
+                            fmt='bo', linewidth = 0, markersize = 8, alpha = 0.8,  # linewidth=0 убирает линию
+                            capsize = 4, capthick = 1, elinewidth = 1,
+                            label = f"Данные ({len(x_data)} точек)")
+            else:
+                # Точки с соединяющей линией
+                line = ax.errorbar(x_data, y_data,
+                            xerr = x_errors,
+                            yerr=y_errors,
+                            fmt='bo-', linewidth = 2, markersize = 8, alpha = 0.8,
+                            capsize = 4, capthick = 1, elinewidth = 1,
+                            label = f"Данные ({len(x_data)} точек)")
 
             legend_handles.append(line)
             # legend_labels.append(f"Данные ({len(x_data)} точек)")
@@ -240,8 +299,16 @@ def plot_graph(x_data: List[float], y_data: List[float],
             else:
                 marker_size = 4
                 line_width = 1
-            line, = ax.plot(x_data, y_data, 'bo-', linewidth=line_width, markersize=marker_size, 
-                       alpha=0.8, label=f"Данные ({len(x_data)} точек)")
+
+            # Если строим аппроксимацию, показываем только точки
+            if show_regression:
+                # Только точки без соединяющей линии
+                line, = ax.plot(x_data, y_data, 'bo', markersize=marker_size, 
+                           alpha=0.8, label=f"Данные ({len(x_data)} точек)")
+            else:
+                # Точки с соединяющей линией
+                line, = ax.plot(x_data, y_data, 'bo-', linewidth=line_width, markersize=marker_size, 
+                           alpha=0.8, label=f"Данные ({len(x_data)} точек)")
         
         legend_handles.append(line)
         # legend_labels.append(f"Данные ({len(x_data)} точек)")
@@ -280,7 +347,7 @@ def plot_graph(x_data: List[float], y_data: List[float],
                                        marker='^', edgecolors='darkgreen', linewidth=2,
                                        label=f'Максимумы ({len(maxima)})')
                 legend_handles_ma.append(max_scatter)
-                legend_labels_mi.append("Максимумы")
+                legend_labels_ma.append("Максимумы")
 
             # for i, (x, y) in enumerate(maxima, 1):
             # Создаем невидимый handle для текста координат
@@ -296,33 +363,66 @@ def plot_graph(x_data: List[float], y_data: List[float],
                               bbox=dict(boxstyle='round,pad=0.2', facecolor='green', alpha=0.8),
                               ha='center')
 
-        # Настройка осей для пересечения в (0;0)
-        ax.spines['bottom'].set_position('zero')  # Перемещаем левую ось в нуль
-        # ax.spines['bottom'].set_position('zero')  # Перемещаем нижнюю ось в нуль
-        ax.spines['right'].set_visible(False)  # Скрываем правую ось
-        ax.spines['top'].set_visible(False)  # Скрываем верхнюю ось 
+        # Умная настройка осей (упрощенная версия)
+        x_min, x_max = min(x_data), max(x_data)
+        y_min, y_max = min(y_data), max(y_data)
         
-        ax.xaxis.set_label_coords(-0.05, 0.5)
+        # Определяем, есть ли и положительные и отрицательные значения по Y
+        has_positive_y = any(y > 0 for y in y_data)
+        has_negative_y = any(y < 0 for y in y_data)
+        has_both_signs_y = has_positive_y and has_negative_y
+        
+        # Настройка осей
+        
+        
+        if has_both_signs_y:
+            # Если есть оба знака - ось X проходит через 0
+            ax.spines['bottom'].set_position('zero')
+            ax.spines['right'].set_visible(False)
+            ax.spines['top'].set_visible(False)
 
-        # Гарантируем, что 0 по оси X всегда в пределах видимости
-        x_min, x_max = ax.get_xlim()
-        y_min, y_max = ax.get_ylim()
+            # Гарантируем, что 0 по оси X всегда в пределах видимости
+            x_min, x_max = ax.get_xlim()
+            y_min, y_max = ax.get_ylim()
 
-        # Если 0 не виден по оси X, расширяем диапазон чтобы включить его
-        if y_min > 0:
-            ax.set_ylim(0, x_max * 1.05)  # Добавляем немного места справа
-        elif y_max < 0:
-            ax.set_ylim(x_min * 1.05, 0)  # Добавляем немного места слева
-        else:
-            # 0 уже в диапазоне, оставляем как есть
-            pass
+            # Если 0 не виден по оси X, расширяем диапазон чтобы включить его
+            if y_min > 0:
+                ax.set_ylim(0, y_max * 1.05)  # Добавляем немного места справа
+            elif y_max < 0:
+                ax.set_ylim(y_min * 1.05, 0)  # Добавляем немного места слева
+            else:
+                # 0 уже в диапазоне, оставляем как есть
+                pass
             
-        # Автоматически подбираем масштаб для оси Y чтобы данные хорошо смотрелись
-        ax.set_xlim(x_min, x_max)
+            # Автоматически подбираем масштаб для оси Y чтобы данные хорошо смотрелись
+            ax.set_xlim(x_min, x_max)
+        else:
+            # Если только один знак - оставляем классическое расположение
+            # ax.spines['bottom'].set_position('zero')  # Или оставляем через 0 для единообразия
+            # ax.spines['left'].set_position('zero')
+            # ax.spines['right'].set_visible(False)
+            # ax.spines['top'].set_visible(False)
+            pass
+        
+        # Добавляем отступы
+        x_padding = (x_max - x_min) * 0.05
+        y_padding = (y_max - y_min) * 0.05
+        ax.set_xlim(x_min - x_padding, x_max + x_padding)
+        ax.set_ylim(y_min - y_padding, y_max + y_padding)
+
+        if has_both_signs_y:
+            # Если есть оба знака, расширяем диапазон по Y симметрично
+            y_abs_max = max(abs(y_min), abs(y_max))
+            ax.set_ylim(-y_abs_max * 1.1, y_abs_max * 1.1)
+        else:
+            # Если один знак - обычные отступы
+            ax.set_ylim(y_min - y_padding, y_max + y_padding)
 
         # Настройки осей с увеличенными шрифтами
         ax.set_xlabel(x_label, fontsize=FONT_SIZE_AXES, 
-                  fontweight=FONT_WEIGHT_AXES, labelpad=10)
+                  fontweight=FONT_WEIGHT_AXES, labelpad=10,
+                      horizontalalignment='right',
+                      x=0.95)
         ax.set_ylabel(y_label, fontsize=FONT_SIZE_AXES, 
                   fontweight=FONT_WEIGHT_AXES, labelpad=5)
         ax.set_title(title, fontsize=FONT_SIZE_TITLE, 
@@ -330,6 +430,27 @@ def plot_graph(x_data: List[float], y_data: List[float],
         
         # Сетка и легенда
         ax.grid(True, alpha=0.3, linestyle='--', linewidth=1)
+
+
+
+        # Добавляем линейную регрессию если нужно
+        regression_info = None
+        if show_regression and len(x_data) >= 2:
+            regression_info = add_regression_line(ax, x_data, y_data, color='orange', 
+                                              label="Линейная аппроксимация")
+            
+            '''if regression_info:
+                equation, r_squared = regression_info
+                # Добавляем уравнение в легенду
+                from matplotlib.patches import Rectangle
+                invisible_patch = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
+                legend_handles.append(invisible_patch)
+                legend_labels.append(f"Аппроксимация: {equation}")
+                
+                invisible_patch2 = Rectangle((0, 0), 1, 1, fill=False, edgecolor='none', visible=False)
+                legend_handles.append(invisible_patch2)
+                legend_labels.append(f"R² = {r_squared:.4f}")'''
+
 
         if legend_handles:
             main_legend = ax.legend(legend_handles, legend_labels, loc='upper left', framealpha=0.9)
@@ -351,6 +472,7 @@ def plot_graph(x_data: List[float], y_data: List[float],
 
         # Минимизируем отступы вокруг графика
         plt.tight_layout(pad=0.1)
+
         
         print("График построен успешно! Закройте окно для продолжения.")
         plt.show()
